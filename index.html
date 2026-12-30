@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoCalc ES — Calculadora de Viaje, ITV y Etiqueta DGT</title>
+  <meta name="description" content="Calcula gratis el gasto de combustible de tu viaje, cuándo te toca la próxima ITV y qué etiqueta medioambiental DGT le corresponde a tu coche o moto." />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 60px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      margin-bottom: 6px;
+      background: linear-gradient(90deg, #60a5fa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Espacio para futuro anuncio superior (AdSense) */
+    .ad-slot {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed var(--surface-light);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    /* Pestañas */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--surface-light);
+      padding: 12px 8px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Tarjeta principal */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-light);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      display: none;
+    }
+
+    .card.active {
+      display: block;
+    }
+
+    .card h2 {
+      font-size: 1.3rem;
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .tab-btn {
+        font-size: 0.8rem;
+        padding: 10px 6px;
+      }
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--surface-light);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: auto;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 13px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Resultados */
+    .result-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      display: none;
+    }
+
+    .result-box.show {
+      display: block;
+    }
+
+    .result-big {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #34d399;
+      margin: 4px 0 8px;
+    }
+
+    .result-details {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+
+    .badge-0 { background: #2563eb; color: #fff; }
+    .badge-eco { background: #10b981; color: #fff; }
+    .badge-c { background: #16a34a; color: #fff; }
+    .badge-b { background: #eab308; color: #0f172a; }
+    .badge-none { background: #ef4444; color: #fff; }
+
+    /* Bloque de afiliados / recomendaciones */
+    .affiliate-box {
+      margin-top: 24px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--surface-light);
+    }
+
+    .affiliate-box h3 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+
+    .affiliate-links {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .aff-card {
+      display: block;
+      text-decoration: none;
+      background: var(--bg);
+      border: 1px solid var(--surface-light);
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.85rem;
+      transition: border-color 0.2s;
+    }
+
+    .aff-card:hover {
+      border-color: var(--accent);
+    }
+
+    .aff-card span {
+      display: block;
+      color: var(--accent);
+      font-size: 0.78rem;
+      margin-top: 4px;
+    }
+
+    /* Bloque SEO */
+    .seo-text {
+      margin-top: 28px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      border-top: 1px solid var(--surface-light);
+      padding-top: 20px;
+    }
+
+    .seo-text h3 {
+      color: var(--text);
+      font-size: 1rem;
+      margin: 12px 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AutoCalc ES</h1>
+      <p>Calculadoras rápidas de gasto de viaje, próxima ITV y etiqueta DGT</p>
+    </header>
+
+    <div class="ad-slot">Espacio reservado para anuncio (Google AdSense)</div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('viaje', this)">Gasto de Viaje</button>
+      <button class="tab-btn" onclick="openTab('itv', this)">Próxima ITV</button>
+      <button class="tab-btn" onclick="openTab('dgt', this)">Etiqueta DGT</button>
+    </div>
+
+    <!-- 1. CALCULADORA DE VIAJE -->
+    <section id="viaje" class="card active">
+      <h2>Calculadora de Coste de Viaje</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="distancia">Distancia del trayecto (km)</label>
+          <input type="number" id="distancia" placeholder="Ej: 120" min="1" step="any" value="100" />
+        </div>
+        <div class="field">
+          <label for="consumo">Consumo medio (L / 100 km)</label>
+          <input type="number" id="consumo" placeholder="Ej: 6.2" min="0.1" step="any" value="6" />
+        </div>
+        <div class="field">
+          <label for="precio">Precio combustible (€ / L)</label>
+          <input type="number" id="precio" placeholder="Ej: 1.55" min="0.1" step="any" value="1.55" />
+        </div>
+        <div class="field">
+          <label for="peajes">Peajes y parking (€)</label>
+          <input type="number" id="peajes" placeholder="Ej: 0" min="0" step="any" value="0" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="pasajeros">Número de personas (para dividir)</label>
+        <input type="number" id="pasajeros" min="1" step="1" value="1" />
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="idaVuelta" />
+        Calcular ida y vuelta (multiplica km y peajes x2)
+      </label>
+
+      <button class="btn-primary" onclick="calcularViaje()">Calcular gasto</button>
+
+      <div id="resViaje" class="result-box">
+        <div class="result-details">Coste total estimado:</div>
+        <div id="viajeTotal" class="result-big">0,00 €</div>
+        <div id="viajeDetalle" class="result-details"></div>
+      </div>
+    </section>
+
+    <!-- 2. CALCULADORA DE ITV -->
+    <section id="itv" class="card">
+      <h2>¿Cuándo me toca la próxima ITV?</h2>
+      <div class="field">
+        <label for="tipoVehiculo">Tipo de vehículo</label>
+        <select id="tipoVehiculo">
+          <option value="turismo">Turismo / Coche particular</option>
+          <option value="moto">Motocicleta / Quad / Triciclo</option>
+          <option value="ciclomotor">Ciclomotor (2 ruedas)</option>
+          <option value="furgoneta">Furgoneta / Vehículo ligero (≤ 3.500 kg)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="fechaMatricula">Fecha de primera matriculación</label>
+        <input type="date" id="fechaMatricula" />
+      </div>
+
+      <button class="btn-primary" onclick="calcularITV()">Calcular próxima ITV</button>
+
+      <div id="resITV" class="result-box">
+        <div class="result-details">Próxima fecha aproximada de revisión:</div>
+        <div id="itvFecha" class="result-big">-</div>
+        <div id="itvDetalle" class="result-details"></div>
+      </div>
+    </section>
+
+    <!-- 3. ETIQUETA DGT -->
+    <section id="dgt" class="card">
+      <h2>Buscador de Etiqueta Ambiental DGT</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="dgtTipo">Vehículo</label>
+          <select id="dgtTipo">
+            <option value="coche">Coche / Turismo</option>
+            <option value="moto">Moto / Ciclomotor</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dgtCombustible">Motorización</label>
+          <select id="dgtCombustible">
+            <option value="gasolina">Gasolina</option>
+            <option value="diesel">Diésel</option>
+            <option value="hev">Híbrido (HEV) / Gas (GLP, GNC)</option>
+            <option value="phev">Híbrido enchufable (PHEV ≥ 40 km)</option>
+            <option value="ev">Eléctrico puro (BEV) / Hidrógeno</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="dgtAnio">Año de matriculación</label>
+        <input type="number" id="dgtAnio" min="1980" max="2026" value="2018" />
+      </div>
+
+      <button class="btn-primary" onclick="calcularDGT()">Comprobar etiqueta</button>
+
+      <div id="resDGT" class="result-box">
+        <div id="dgtBadge" class="badge">Etiqueta</div>
+        <div id="dgtDetalle" class="result-details"></div>
+      </div>
+    </section>
+
+    <!-- Bloque de afiliación de ejemplo -->
+    <div class="affiliate-box">
+      <h3>Imprescindibles para tu coche o moto (Afiliados)</h3>
+      <div class="affiliate-links">
+        <a class="aff-card" href="#" target="_blank" rel="nofollow noopener">
+          Luz de emergencia V16 homologada DGT
+          <span>Ver en Amazon →</span>
+        </a>
+        <a class="aff-card" href="#" target="_blank" rel="nofollow noopener">
+          Soporte magnético de móvil para coche/moto
+          <span>Ver en Amazon →</span>
+        </a>
+        <a class="aff-card" href="#" target="_blank" rel="nofollow noopener">
+          Compresor de aire portátil para neumáticos
+          <span>Ver en Amazon →</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Texto SEO informativo -->
+    <article class="seo-text">
+      <h3>Cómo calcular el gasto de gasolina de un viaje</h3>
+      <p>Para saber cuánto te cuesta un trayecto solo tienes que multiplicar los kilómetros por el consumo medio del vehículo (dividido entre 100) y por el precio actual del litro de combustible. Si viajas acompañado, divide el resultado más los peajes entre el número de pasajeros.</p>
+
+      <h3>Periodicidad orientativa de la ITV en España</h3>
+      <p>Los turismos particulares están exentos los primeros 4 años, pasan la ITV cada 2 años hasta cumplir los 10 y de forma anual a partir de entonces. Las motocicletas la pasan a los 4 años y después cada 2 años. Consulta siempre la ficha técnica o la última pegatina para la fecha exacta.</p>
+    </article>
+  </div>
+
+  <script>
+    // Cambio de pestañas
+    function openTab(tabId, btn) {
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // 1. Cálculo de viaje
+    function calcularViaje() {
+      const dist = parseFloat(document.getElementById('distancia').value) || 0;
+      const cons = parseFloat(document.getElementById('consumo').value) || 0;
+      const precio = parseFloat(document.getElementById('precio').value) || 0;
+      const peajes = parseFloat(document.getElementById('peajes').value) || 0;
+      const pasajeros = Math.max(1, parseInt(document.getElementById('pasajeros').value, 10) || 1);
+      const idaVuelta = document.getElementById('idaVuelta').checked;
+
+      const factor = idaVuelta ? 2 : 1;
+      const kmTotales = dist * factor;
+      const litros = (kmTotales * cons) / 100;
+      const costeCombustible = litros * precio;
+      const costePeajes = peajes * factor;
+      const total = costeCombustible + costePeajes;
+      const porPersona = total / pasajeros;
+
+      document.getElementById('viajeTotal').textContent = total.toFixed(2).replace('.', ',') + ' €';
+      let detalle = `Distancia: ${kmTotales.toFixed(0)} km | Combustible: ${litros.toFixed(2)} L (${costeCombustible.toFixed(2)} €)`;
+      if (costePeajes > 0) detalle += ` | Peajes: ${costePeajes.toFixed(2)} €`;
+      if (pasajeros > 1) detalle += `<br><strong>Toca a ${porPersona.toFixed(2).replace('.', ',')} € por persona</strong> (${pasajeros} personas).`;
+
+      document.getElementById('viajeDetalle').innerHTML = detalle;
+      document.getElementById('resViaje').classList.add('show');
+    }
+
+    // 2. Cálculo de ITV
+    function calcularITV() {
+      const tipo = document.getElementById('tipoVehiculo').value;
+      const fechaStr = document.getElementById('fechaMatricula').value;
+      if (!fechaStr) {
+        alert('Por favor, introduce la fecha de primera matriculación.');
+        return;
+      }
+
+      const mat = new Date(fechaStr + 'T00:00:00');
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+
+      let frecuenciaTexto = '';
+      const fechas = [];
+
+      // Generamos años desde la matriculación hasta que superemos la fecha actual
+      let edad = 0;
+      for (let i = 0; i < 60; i++) {
+        let salto = 2;
+        if (tipo === 'turismo') {
+          salto = edad < 4 ? 4 : (edad < 10 ? 2 : 1);
+          frecuenciaTexto = edad < 4 ? 'Exento hasta los 4 años' : (edad < 10 ? 'Bienal (cada 2 años)' : 'Anual');
+        } else if (tipo === 'moto') {
+          salto = edad < 4 ? 4 : 2;
+          frecuenciaTexto = edad < 4 ? 'Exento hasta los 4 años' : 'Bienal (cada 2 años)';
+        } else if (tipo === 'ciclomotor') {
+          salto = edad < 3 ? 3 : 2;
+          frecuenciaTexto = edad < 3 ? 'Exento hasta los 3 años' : 'Bienal (cada 2 años)';
+        } else if (tipo === 'furgoneta') {
+          salto = edad < 2 ? 2 : (edad < 6 ? 2 : (edad < 10 ? 1 : 0.5));
+          frecuenciaTexto = edad < 6 ? 'Bienal (cada 2 años)' : (edad < 10 ? 'Anual' : 'Semestral (cada 6 meses)');
+        }
+
+        edad += salto;
+        const f = new Date(mat);
+        f.setMonth(f.getMonth() + Math.round(edad * 12));
+
+        if (f >= hoy) {
+          const opciones = { year: 'numeric', month: 'long', day: 'numeric' };
+          const diffDias = Math.ceil((f - hoy) / (1000 * 60 * 60 * 24));
+          document.getElementById('itvFecha').textContent = f.toLocaleDateString('es-ES', opciones);
+          document.getElementById('itvDetalle').innerHTML =
+            `Frecuencia actual: <strong>${frecuenciaTexto}</strong>.<br>Quedan aproximadamente <strong>${diffDias} días</strong> (cálculo orientativo según normativa general).`;
+          document.getElementById('resITV').classList.add('show');
+          return;
+        }
+      }
+    }
+
+    // 3. Etiqueta DGT (orientativo por año/combustible)
+    function calcularDGT() {
+      const tipo = document.getElementById('dgtTipo').value;
+      const comb = document.getElementById('dgtCombustible').value;
+      const anio = parseInt(document.getElementById('dgtAnio').value, 10) || 2018;
+
+      const badgeEl = document.getElementById('dgtBadge');
+      const detEl = document.getElementById('dgtDetalle');
+      badgeEl.className = 'badge';
+
+      if (comb === 'ev' || comb === 'phev') {
+        badgeEl.classList.add('badge-0');
+        badgeEl.textContent = 'Etiqueta 0 Emisiones (Azul)';
+        detEl.textContent = 'Vehículo eléctrico puro o híbrido enchufable con autonomía eléctrica ≥ 40 km. Sin restricciones en ZBE.';
+      } else if (comb === 'hev') {
+        badgeEl.classList.add('badge-eco');
+        badgeEl.textContent = 'Etiqueta ECO (Azul y Verde)';
+        detEl.textContent = 'Vehículo híbrido no enchufable o propulsado por gas (GLP/GNC).';
+      } else if (tipo === 'moto') {
+        if (anio >= 2007) {
+          badgeEl.classList.add('badge-c');
+          badgeEl.textContent = 'Etiqueta C (Verde)';
+          detEl.textContent = 'Motocicletas que cumplen normativa Euro 3 o Euro 4 (matriculadas generalmente desde 2007).';
+        } else if (anio >= 2003) {
+          badgeEl.classList.add('badge-b');
+          badgeEl.textContent = 'Etiqueta B (Amarilla)';
+          detEl.textContent = 'Motocicletas que cumplen normativa Euro 2 (matriculadas generalmente entre 2003 y 2006).';
+        } else {
+          badgeEl.classList.add('badge-none');
+          badgeEl.textContent = 'Sin Etiqueta (A)';
+          detEl.textContent = 'Motocicletas anteriores a 2003 (normativa Euro 1 o inferior).';
+        }
+      } else {
+        if (comb === 'gasolina') {
+          if (anio >= 2006) {
+            badgeEl.classList.add('badge-c');
+            badgeEl.textContent = 'Etiqueta C (Verde)';
+            detEl.textContent = 'Turismos de gasolina matriculados a partir de enero de 2006 (Euro 4, 5 o 6).';
+          } else if (anio >= 2001) {
+            badgeEl.classList.add('badge-b');
+            badgeEl.textContent = 'Etiqueta B (Amarilla)';
+            detEl.textContent = 'Turismos de gasolina matriculados entre 2001 y 2005 (Euro 3).';
+          } else {
+            badgeEl.classList.add('badge-none');
+            badgeEl.textContent = 'Sin Etiqueta (A)';
+            detEl.textContent = 'Turismos de gasolina matriculados antes de 2001.';
+          }
+        } else {
+          if (anio >= 2015) {
+            badgeEl.classList.add('badge-c');
+            badgeEl.textContent = 'Etiqueta C (Verde)';
+            detEl.textContent = 'Turismos diésel matriculados desde septiembre de 2015 (Euro 6).';
+          } else if (anio >= 2006) {
+            badgeEl.classList.add('badge-b');
+            badgeEl.textContent = 'Etiqueta B (Amarilla)';
+            detEl.textContent = 'Turismos diésel matriculados desde 2006 (Euro 4 y 5).';
+          } else {
+            badgeEl.classList.add('badge-none');
+            badgeEl.textContent = 'Sin Etiqueta (A)';
+            detEl.textContent = 'Turismos diésel matriculados antes de 2006.';
+          }
+        }
+      }
+
+      detEl.innerHTML += '<br><small>Nota: El criterio oficial de la DGT se basa en la normativa Euro de la ficha técnica, no solo en el año.</small>';
+      document.getElementById('resDGT').classList.add('show');
+    }
+
+    // Fecha por defecto para la ITV (hace 5 años)
+    const hoyStr = new Date();
+    hoyStr.setFullYear(hoyStr.getFullYear() - 5);
+    document.getElementById('fechaMatricula').value = hoyStr.toISOString().split('T')[0];
+  </script>
+</body>
+</html>
